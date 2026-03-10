@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Catálogo de Filmes e Séries</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; background: #f4f4f4; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        form { display: grid; gap: 10px; margin-bottom: 30px; }
+        input, select, button { padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        button { cursor: pointer; background: #28a745; color: white; border: none; }
+        button.delete { background: #dc3545; }
+        button.edit { background: #ffc107; color: black; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background: #f8f9fa; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Catáloflix</h2>
+    
+    <form id="catalogoForm">
+        <input type="text" id="titulo" placeholder="Título" required>
+        <select id="tipo">
+            <option value="Filme">Filme</option>
+            <option value="Série">Série</option>
+        </select>
+        <input type="text" id="genero" placeholder="Gênero" required>
+        <input type="number" id="ano" placeholder="Ano" required>
+        <input type="number" step="0.1" id="avaliacao" placeholder="Avaliação (0-10)" required>
+        <button type="submit">Cadastrar Título</button>
+    </form>
+
+    <hr>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Título</th>
+                <th>Tipo</th>
+                <th>Gênero</th>
+                <th>Avaliação</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody id="tabelaCorpo"></tbody>
+    </table>
+</div>
+
+<script>
+    const API_URL = 'http://localhost:3000/items';
+
+    // Função para buscar e listar todos
+    async function carregarCatalogo() {
+        const res = await fetch(API_URL);
+        const dados = await res.json();
+        const corpo = document.getElementById('tabelaCorpo');
+        corpo.innerHTML = '';
+
+        dados.forEach(item => {
+            corpo.innerHTML += `
+                <tr>
+                    <td>${item.titulo} (${item.ano})</td>
+                    <td>${item.tipo}</td>
+                    <td>${item.genero}</td>
+                    <td>⭐ ${item.avaliacao}</td>
+                    <td>
+                        <button class="edit" onclick="editarItem(${item.id}, '${item.genero}', ${item.avaliacao})">Editar</button>
+                        <button class="delete" onclick="deletarItem(${item.id})">Excluir</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // Função para cadastrar
+    document.getElementById('catalogoForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const novoItem = {
+            titulo: document.getElementById('titulo').value,
+            tipo: document.getElementById('tipo').value,
+            genero: document.getElementById('genero').value,
+            ano: document.getElementById('ano').value,
+            avaliacao: document.getElementById('avaliacao').value
+        };
+
+        await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(novoItem)
+        });
+        
+        e.target.reset();
+        carregarCatalogo();
+    });
+
+    // Função para excluir
+    async function deletarItem(id) {
+        if(confirm("Deseja realmente excluir?")) {
+            await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+            carregarCatalogo();
+        }
+    }
+
+    // Função para editar (Prompt simples para gênero e avaliação)
+    async function editarItem(id, generoAtual, avalAtual) {
+        const novoGenero = prompt("Novo Gênero:", generoAtual);
+        const novaAval = prompt("Nova Avaliação:", avalAtual);
+
+        if (novoGenero && novaAval) {
+            await fetch(`${API_URL}/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ genero: novoGenero, avaliacao: novaAval })
+            });
+            carregarCatalogo();
+        }
+    }
+
+    // Inicialização
+    carregarCatalogo();
+</script>
+
+</body>
+</html>
